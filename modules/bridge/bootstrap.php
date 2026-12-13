@@ -126,6 +126,9 @@ class AppPresserBridge
     {
         if (isset($settings['bridge_custom_styles'])) {
             $filtered_value = $value;
+            if (is_string($filtered_value) && !current_user_can('unfiltered_html')) {
+                $filtered_value = preg_replace('#<\s*/?\s*(style|script)#i', '', $filtered_value);
+            }
         }
 
         return $filtered_value;
