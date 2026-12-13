@@ -61,7 +61,8 @@ class AppCommerce_Functions extends AppCommerce {
 			}
 			// Create the checkout URL and redirect to it
 			$checkout_url = apply_filters( 'appcommerce_checkout_url', strtok( $_SERVER['REQUEST_URI'], '?' ) . '?appcommerce=1&appp_bypass=true' );
-			wp_redirect( $checkout_url );
+			$fallback = function_exists( 'wc_get_checkout_url' ) ? add_query_arg( array( 'appcommerce' => '1', 'appp_bypass' => 'true' ), wc_get_checkout_url() ) : home_url( '/' );
+			wp_redirect( wp_validate_redirect( $checkout_url, $fallback ) );
 			exit;
 		}
 	}
