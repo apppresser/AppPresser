@@ -149,7 +149,14 @@ if ( ! class_exists( 'AppCommerce' ) ) {
 		public function add_rating_meta_to_insert_comment_endpoint( $comment, $request, $creating ) {
 			// Add rating meta to comment
 			$rating = $request->get_param( 'rating' );
+			if ( ! is_numeric( $rating ) ) {
+				return;
+			}
+			$rating = max( 1, min( 5, (int) round( (float) $rating ) ) );
 			update_comment_meta( (int) $comment->comment_ID, 'rating', $rating );
+			if ( ! $creating || '1' !== (string) $comment->comment_approved || ! function_exists( 'wc_get_product' ) || ! wc_get_product( (int) $comment->comment_post_ID ) ) {
+				return;
+			}
 			// Calculate and update average rating
 			$productId                     = (int) $comment->comment_post_ID;
 			$product                       = wc_get_product( $productId );

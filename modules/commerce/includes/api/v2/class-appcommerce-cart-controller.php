@@ -603,6 +603,9 @@ class AppCommerce_Cart_Controller_V2 {
 		$product = wc_get_product( $data['id'] );
 
 		// @TODO consider checking if product status is 'published'
+		if ( ! $product || ( 'publish' !== $product->get_status() && ! current_user_can( 'read_product', $product->get_id() ) ) ) {
+			return new WP_Error( 'appcommerce_rest_product_invalid_id', __( 'Invalid product ID.', 'appcommerce' ), array( 'status' => 404 ) );
+		}
 
 		$productData = $this->getProductData( $product );
 
@@ -621,7 +624,7 @@ class AppCommerce_Cart_Controller_V2 {
 
 		$product = wc_get_product( $data['id'] );
 
-		if ( ! is_a( $product, 'WC_Product' ) ) {
+		if ( ! is_a( $product, 'WC_Product' ) || ( 'publish' !== $product->get_status() && ! current_user_can( 'read_product', $product->get_id() ) ) ) {
 			return new WP_Error( 'woocommerce_product_does_not_exist', __( 'This product does not exist!', 'appcommerce' ) );
 		}
 
@@ -978,6 +981,8 @@ class AppCommerce_Cart_Controller_V2 {
 		$args['offset'] = $this->handlePageCommentArgument( $data, (int) $args['number'] ); // handle 'page' argument
 
 		$comments = get_approved_comments( $productId, $args );
+
+		$appp_show_email = (bool) apply_filters( 'appp_commerce_review_show_email', current_user_can( 'moderate_comments' ) );
 		foreach ( $comments as $comment ) {
 			$reviews[] = array(
 				'id'                   => intval( $comment->comment_ID ),
@@ -987,7 +992,7 @@ class AppCommerce_Cart_Controller_V2 {
 				'review'               => $comment->comment_content,
 				'rating'               => get_comment_meta( $comment->comment_ID, 'rating', true ),
 				'reviewer_name'        => $comment->comment_author,
-				'reviewer_email'       => $comment->comment_author_email,
+				'reviewer_email'       => $appp_show_email ? $comment->comment_author_email : '',
 				'verified'             => wc_review_is_from_verified_owner( $comment->comment_ID ),
 				'reviewer_avatar_urls' => rest_get_avatar_urls( $comment->comment_author_email ),
 			);
