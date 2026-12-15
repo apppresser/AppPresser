@@ -176,19 +176,14 @@ class AppPresser_Notifications_Update extends AppPresser_API_Response_Viewer {
 
 		$send_endpoint = $api . 'send';
 
-		if ( isset( $_POST['notify_url'] ) ) {
-
-			if ( strpos( $_POST['notify_url'], 'http' ) === 0 ) {
-				$custom_url = $_POST['notify_url'];
-				$blog_url   = get_bloginfo( 'url' );
-				$target     = ( strpos( $custom_url, $blog_url ) === 0 ) ? '_self' : '';
-			} else {
-				$custom_page = $_POST['notify_url'];
-			}
+		// A same-site link opens inside the app. External links keep an empty target.
+		if ( $custom_url && strpos( $custom_url, 'http' ) === 0 && $target === '' ) {
+			$blog_url = get_bloginfo( 'url' );
+			$target   = ( strpos( $custom_url, $blog_url ) === 0 ) ? '_self' : '';
 		}
 
-		$title = ( isset( $_POST['post_title'] ) ) ? $this->remove_linebreaks( $_POST['post_title'] ) : '';
-		if ( $title === '' && isset( $post, $post->post_title ) ) {
+		$title = '';
+		if ( isset( $post, $post->post_title ) ) {
 			$title = $this->remove_linebreaks( $post->post_title );
 		}
 
@@ -285,6 +280,11 @@ class AppPresser_Notifications_Update extends AppPresser_API_Response_Viewer {
 
 	public function send_push_notification( $post_id, $post ) {
 
+		$stored_post = get_post( $post_id );
+		if ( $stored_post instanceof WP_Post ) {
+			$post = $stored_post;
+		}
+
 		$custom_url  = '';
 		$custom_page = null;
 		$target      = '';
@@ -310,16 +310,7 @@ class AppPresser_Notifications_Update extends AppPresser_API_Response_Viewer {
 
 		if ( $post->post_type == AppPresser_Notifications::$cpt ) {
 
-			$notify_url = '';
-
-			if ( isset( $_POST['notify_url'] ) && ! empty( $_POST['notify_url'] ) ) {
-				$notify_url = $_POST['notify_url'];
-			} else {
-				$notify_url_post_meta = get_post_meta( $post->ID, 'apppush_notify_url', true );
-				if ( $notify_url_post_meta ) {
-					$notify_url = $notify_url_post_meta;
-				}
-			}
+			$notify_url = get_post_meta( $post->ID, 'apppush_notify_url', true );
 
 			if ( $notify_url ) {
 				if ( strpos( $notify_url, 'http' ) === 0 ) {
@@ -348,7 +339,7 @@ class AppPresser_Notifications_Update extends AppPresser_API_Response_Viewer {
 		$custom_url = apply_filters( 'send_push_custom_url', $custom_url, $post_id, $post );
 		$target     = apply_filters( 'send_push_custom_url_target', $target, $post_id, $post, $custom_url );
 
-		$segment = ( ! empty( $_POST['segments'] ) ? $_POST['segments'] : get_post_meta( $post_id, '_appp_segment', true ) );
+		$segment = get_post_meta( $post_id, '_appp_segment', true );
 
 		$device_ids = $this->get_device_ids( $post );
 
@@ -361,7 +352,7 @@ class AppPresser_Notifications_Update extends AppPresser_API_Response_Viewer {
 
 		// if using AP3, just send push, skip all segmenting checks below
 		if ( ! empty( $notifications_api_key ) ) {
-			$audience = ( isset( $_POST['apppush_audience'] ) ) ? $_POST['apppush_audience'] : get_post_meta( $post->ID, 'apppush_audience', true );
+			$audience = get_post_meta( $post->ID, 'apppush_audience', true );
 			
 			// Clear segment if not using segment audience
 			if ( $audience !== 'segment' ) {
@@ -500,11 +491,11 @@ class AppPresser_Notifications_Update extends AppPresser_API_Response_Viewer {
 			return array();
 		}
 
-		$audience = ( isset( $_POST['apppush_audience'] ) ) ? $_POST['apppush_audience'] : get_post_meta( $post->ID, 'apppush_audience', true );
+		$audience = get_post_meta( $post->ID, 'apppush_audience', true );
 		$device_ids = array();
 
 		if ( $audience === 'role' ) {
-			$roles = ( isset( $_POST['apppush_roles'] ) ) ? $_POST['apppush_roles'] : get_post_meta( $post->ID, 'apppush_roles', true );
+			$roles = get_post_meta( $post->ID, 'apppush_roles', true );
 			if ( ! empty( $roles ) ) {
 				$args = array(
 					'role__in' => $roles,
@@ -514,13 +505,13 @@ class AppPresser_Notifications_Update extends AppPresser_API_Response_Viewer {
 				$device_ids = $this->get_devices_by_user_id( $users );
 			}
 		} elseif ( $audience === 'specific' ) {
-			$specific_users = ( isset( $_POST['apppush_specific_users'] ) ) ? $_POST['apppush_specific_users'] : get_post_meta( $post->ID, 'apppush_specific_users', true );
+			$specific_users = get_post_meta( $post->ID, 'apppush_specific_users', true );
 			if ( ! empty( $specific_users ) ) {
 				$user_ids = explode( ',', $specific_users );
 				$device_ids = $this->get_devices_by_user_id( $user_ids );
 			}
 		} elseif ( $audience === 'memberpress' ) {
-			$membership_id = ( isset( $_POST['apppush_memberpress_membership'] ) ) ? $_POST['apppush_memberpress_membership'] : get_post_meta( $post->ID, 'apppush_memberpress_membership', true );
+			$membership_id = get_post_meta( $post->ID, 'apppush_memberpress_membership', true );
 			if ( ! empty( $membership_id ) ) {
 				$user_ids = AppPresser_Notifications_CPT::get_memberpress_membership_users( $membership_id );
 				if ( ! empty( $user_ids ) ) {
@@ -528,7 +519,7 @@ class AppPresser_Notifications_Update extends AppPresser_API_Response_Viewer {
 				}
 			}
 		} elseif ( $audience === 'rcp' ) {
-			$level_id = ( isset( $_POST['apppush_rcp_level'] ) ) ? $_POST['apppush_rcp_level'] : get_post_meta( $post->ID, 'apppush_rcp_level', true );
+			$level_id = get_post_meta( $post->ID, 'apppush_rcp_level', true );
 			if ( ! empty( $level_id ) ) {
 				$user_ids = AppPresser_Notifications_CPT::get_rcp_membership_level_users( $level_id );
 				if ( ! empty( $user_ids ) ) {
