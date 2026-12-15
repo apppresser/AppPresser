@@ -36,6 +36,11 @@ Note: This repository is for code contributors. To use this plugin on your websi
 
 ## Changelog
 
+### 5.2.1
+* Send push notifications from the saved post, including scheduled publishes that have no request body.
+* Sanitize App Customization CSS for administrators without the unfiltered_html capability.
+* Hide unpublished WooCommerce products and reviewer emails, clamp review ratings to 1–5, and validate checkout redirects.
+
 ### 5.2.0
 * Add Vimeo support in App Customization, with per post type settings that match YouTube.
 * Strip the fullscreen permission from Vimeo embeds requested by the iOS app.

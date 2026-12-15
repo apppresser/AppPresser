@@ -5,7 +5,7 @@ Tags: application, iphone app, android app, mobile app, wordpress mobile
 Requires at least: 6.5
 Requires PHP: 7.4
 Tested up to: 6.9
-Stable tag: 5.2.0
+Stable tag: 5.2.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
@@ -72,6 +72,11 @@ Documentation: https://docs.apppresser.com/
 
 
 == Changelog ==
+
+= 5.2.1 =
+* Send push notifications from the saved post, including scheduled publishes that have no request body.
+* Sanitize App Customization CSS for administrators without the unfiltered_html capability.
+* Hide unpublished WooCommerce products and reviewer emails, clamp review ratings to 1–5, and validate checkout redirects.
 
 = 5.2.0 =
 * Add Vimeo support in App Customization, with per post type settings that match YouTube.
