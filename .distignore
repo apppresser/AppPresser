@@ -1,0 +1,11 @@
+/.git
+/.github
+/.wordpress-org
+/node_modules
+/dist
+/.test-env
+
+.distignore
+.gitignore
+README.md
+deploy_local.ps1
